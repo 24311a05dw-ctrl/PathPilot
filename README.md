@@ -29,3 +29,6 @@ See [RESULTS.md](RESULTS.md). Two graph shapes are tested: a long chain (hard fo
 With a team limit, free people take the most urgent ready task first. This heuristic may not give the shortest possible plan. Dates are worked out in the page and can skip weekends (not holidays).
 
 ![chart](chart.svg)
+
+## Screenshot
+![PathPilot](screenshot.png)
