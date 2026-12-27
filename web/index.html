@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PathPilot: project planner</title>
+<style>
+:root{--ink:#14213d;--soft:#5c6784;--bg:#eef1f8;--card:#fff;--line:#d9deea;--hot:#d1495b;--ok:#2a9d8f;--grid:#b9c0da}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:linear-gradient(180deg,#e9ecfb,#f7f4fb)}
+header{color:#fff;background:linear-gradient(120deg,#1b1f5e,#4b3fa7 55%,#a2457f);text-align:left;padding:20px 20px 90px}
+h1{margin:0;font-size:52px;letter-spacing:-1px}
+header p{margin:6px 0 0;color:#c5cde3;font-size:18px;max-width:560px}
+main{max-width:860px;margin:-40px auto 40px;padding:0 16px}
+section{background:var(--card);margin-bottom:18px;border:0;box-shadow:0 8px 28px #2a2a6a14;padding:26px}
+h2{margin:0 0 12px;font-size:21px}
+.row,.head{display:grid;grid-template-columns:36px 1fr 80px 130px 36px;gap:8px;align-items:center;margin-bottom:8px}
+.head{color:var(--soft);font-size:13px}
+input{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.letter{font-weight:700;text-align:center;background:#4b3fa7;color:#fff;border-radius:50%;height:32px;line-height:32px;width:32px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;transition:transform .15s}
+button.main{color:#fff;width:100%;padding:13px;margin-top:12px;font-weight:600;background:linear-gradient(90deg,#4b3fa7,#a2457f);border:0;font-size:18px}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.big{font-size:30px;font-weight:700;margin:0}
+.chip{display:inline-block;background:#fbe9eb;color:var(--hot);border-radius:20px;padding:4px 14px;margin:4px 6px 4px 0;font-weight:600}
+.error{border-color:var(--hot);color:var(--hot)}
+button:hover{transform:translateY(-2px)}
+input:focus,button:focus-visible{outline:3px solid #8b7ee0}
+.flow{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:6px 0 12px}
+.col{display:grid;gap:8px;background:var(--bg);border-radius:16px;padding:12px;align-content:start;align-self:stretch}
+.arrow{background:#4b3fa7;color:#fff;border-radius:50%;min-width:34px;height:34px;line-height:30px;text-align:center;font-size:20px}
+.node{border:2px solid var(--ok);border-radius:12px;padding:10px 14px;background:var(--card);border-width:0 0 0 6px;box-shadow:0 4px 12px #0002;text-align:left;min-width:150px}
+.node.hot{border-color:var(--hot);background:var(--card)}
+.chart{overflow-x:auto}
+.wrap{max-width:828px;margin:auto}
+.brand{display:flex;align-items:center;font-weight:700;font-size:22px;justify-content:flex-start;gap:14px}
+header h1{font-size:44px;line-height:1.15;margin:40px 0 10px;max-width:620px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.how section{margin:0;padding:18px}
+.how b{display:block;font-size:18px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 16px 30px}
+.logo{display:flex;align-items:center;gap:10px}
+.brand button{background:#ffffff22;color:#fff;border-color:#ffffff55;font-size:15px}
+input::placeholder{color:var(--soft)}
+button.on{background:#4b3fa7;color:#fff}
+button.plus{border:2px dashed #8b7ee0;font-weight:700}
+.step{font-weight:700;text-align:center}
+.col small{text-align:center;color:var(--soft)}
+body.dark{--ink:#eef0ff;--soft:#a7aecb;--bg:#12142a;--card:#1c1f3b;--line:#363a66;background:#0d0f20;--grid:#4d5388}
+body.dark input,body.dark button:not(.main):not(.on){background:#252948;color:#eef0ff;border-color:#454a7c}
+body.dark .brand button{background:#ffffff22}
+body.dark .chip{background:#4a2233;color:#ffb3c1}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-size:14px}
+.key i{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:6px;vertical-align:-4px}
+.cal{min-width:640px;border:1px solid var(--grid);border-radius:10px;padding:0 10px}
+.cline{display:grid;grid-template-columns:150px 1fr;gap:12px;border-bottom:1px solid var(--grid);padding:0;align-items:stretch}
+.cline small{display:block;color:var(--soft)}
+.scale{position:relative;height:31px}
+.scale span{position:absolute;font-size:12px;color:var(--soft);text-align:center;white-space:nowrap;top:6px;font-weight:700;border-left:1px solid var(--grid);height:26px}
+.lane{position:relative;height:auto;min-height:51px;border-right:1px solid var(--grid);background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+.block{position:absolute;height:32px;border-radius:8px;color:#fff;font-weight:600;font-size:13px;line-height:32px;text-align:center;white-space:nowrap;overflow:hidden;top:10px;box-shadow:0 2px 6px #0004}
+.red{background:#c2405a}
+.green{background:#1f8a7a}
+.block.spare,.key .spare{background:repeating-linear-gradient(45deg,#1f8a7a33 0 6px,transparent 6px 12px);border:2px dashed #1f8a7a;color:var(--ink);line-height:28px}
+.finish{font-weight:700;text-align:center;margin-bottom:0}
+.cline:last-child{border-bottom:0}
+.cline>:first-child{align-self:center;padding:8px 0}
+.cline:nth-child(odd){background:#8d96b81a}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.tile{--c:#6a58c4;display:flex;gap:14px;border-radius:16px;padding:16px;background:var(--bg);border-left:6px solid var(--c)}
+.tile i{font-style:normal;font-size:24px;width:46px;height:46px;flex:none;border-radius:12px;background:var(--c);display:grid;place-items:center}
+.tile div{min-width:0}
+.tile small,.tile span{display:block;color:var(--soft);font-size:14px}
+.tile b{display:block;font-size:24px;line-height:1.3;overflow-wrap:anywhere}
+.brand #theme{margin-left:auto}
+.brand #burger{font-size:22px;line-height:1;padding:8px 12px}
+#side{position:fixed;top:0;bottom:0;left:0;width:250px;background:var(--card);color:var(--ink);padding:18px;box-shadow:8px 0 30px #0004;transform:translateX(-110%);visibility:hidden;transition:.25s;z-index:10;overflow-y:auto}
+#side.open{transform:none;visibility:visible}
+#side button{display:block;width:100%;text-align:left;margin-bottom:8px}
+dialog{border:0;border-radius:18px;padding:26px;width:min(400px,92vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006;border-top:6px solid #6a58c4}
+dialog::backdrop{background:#0b0d2499;backdrop-filter:blur(3px)}
+#planError{color:var(--hot);min-height:22px;margin:6px 0}
+.actions{display:flex;justify-content:flex-end;gap:10px}
+body button.go{background:#4b3fa7!important;color:#fff!important;border-color:#4b3fa7!important}
+body button.go.danger{background:#c2405a!important;border-color:#c2405a!important}
+#del{color:var(--hot);margin-left:6px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+[hidden]{display:none!important}
+#empty{text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:14px;padding:34px 16px}
+#empty b{font-size:22px;color:var(--ink)}
+#tip{position:fixed;z-index:20;max-width:min(340px,92vw);background:#14213d;color:#fff;border-radius:12px;padding:14px 16px;font-size:14px;box-shadow:0 10px 30px #0006;pointer-events:none}
+#tip b{display:block;font-size:17px;color:#ffb3c1;margin-bottom:6px}
+#tip div{margin-top:4px}
+.cline:hover{cursor:help;background:#6a58c426}
+.options{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px}.options input{width:auto;display:block}.options label.check{align-self:end;padding:9px 0}.options .check input{display:inline}
+@media(max-width:560px){.row,.head{grid-template-columns:24px 1fr 56px 90px 32px;gap:4px}}
+</style>
+<header><div class="wrap">
+  <div class="brand"><button id="burger" aria-label="Open menu" aria-expanded="false">☰</button><span class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M7 28C7 14 29 22 29 8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="7" cy="28" r="5" fill="#fff"/><circle cx="29" cy="8" r="5" fill="#ffb3c1"/></svg>PathPilot</span><button id="theme"></button></div>
+  <h1>Know your finish date before you start.</h1>
+  <p>List your tasks. PathPilot shows what to do first, how long it will take and what must not be late.</p>
+</div></header>
+<main>
+<div class="how">
+  <section><b>List your tasks</b>Give each one a name and how long it takes.</section>
+  <section><b>Link them</b>Say which tasks must finish before another starts.</section>
+  <section><b>Get your plan</b>See the order, the total days and the risky tasks.</section>
+</div>
+<section>
+  <h2>🧳 Pack Your Tasks</h2>
+  <div class="examples" id="examples">Try an example:</div>
+  <div class="head"><span></span><span>Task name</span><span>Days</span><span>Waits for</span><span></span></div>
+  <div id="rows"></div>
+  <div id="empty" hidden><b>📭 No plans yet</b><br>Press “+ New plan” to create your first one.</div>
+  <button id="add">+ Add task</button> <button id="del">🗑 Delete plan</button>
+  <div class="options" id="opts">
+    <label>Start date <input type="date" id="startDate"></label>
+    <label>People on the team <input type="number" id="people" min="1" max="9999" placeholder="No limit"></label>
+    <label class="check"><input type="checkbox" id="weekends" checked> Skip weekends</label>
+  </div>
+  <button class="main" id="go">Make my plan</button>
+</section>
+<div id="out" aria-live="polite"></div>
+</main>
+<footer>PathPilot plans with Kahn's algorithm and dynamic programming.</footer>
+<dialog id="newBox" aria-labelledby="newTitle"><form id="newForm">
+  <h2 id="newTitle">✨ Name your new plan</h2>
+  <input id="planName" maxlength="40" placeholder="For example: Exam week" aria-label="Plan name" autofocus>
+  <p id="planError" role="alert"></p>
+  <div class="actions"><button type="button" id="cancelNew">Cancel</button><button class="go">Create plan</button></div>
+</form></dialog>
+<dialog id="delBox" aria-labelledby="delTitle">
+  <h2 id="delTitle">🗑 Delete this plan?</h2><p id="delText"></p>
+  <div class="actions"><button id="cancelDel">Keep it</button><button id="yesDel" class="go danger">Delete</button></div>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<nav id="side" aria-label="Menu"></nav>
+<script>
+const $ = id => document.getElementById(id);
+const el = (parent, tag, text = "", cls = "") => {
+  const e = parent.appendChild(document.createElement(tag));
+  e.textContent = text; e.className = cls; return e;
+};
+const examples = {
+  "App release": [["Design",3,""],["Database",2,"A"],["Backend",4,"A"],["Documents",2,"B C"],["Testing",3,"C"]],
+  "College fest": [["Permission",4,""],["Sponsors",5,"A"],["Venue",2,"A"],["Posters",3,"B"],["Setup",2,"C D"],["Event",1,"E"]],
+  "College timings": [["Reach college",1,""],["Morning classes",3,"A"],["Lunch break",1,"B"],["Lab session",3,"C"],["Library",1,"C"],["Go home",1,"D E"]],
+  "Stuck in a circle": [["Design",3,"C"],["Coding",5,"A"],["Testing",2,"B"]]
+};
+const letter = i => i < 26 ? String.fromCharCode(65 + i) : "T" + (i + 1);
+function addRow(name = "", days = 1, waits = "") {
+  const row = el($("rows"), "div", "", "row");
+  el(row, "span", "", "letter");
+  for (const [label, value, type] of [["Task name", name, "text"], ["Days", days, "number"], ["Waits for", waits, "text"]]) {
+    const i = el(row, "input"); i.type = type; i.value = value; i.min = 0; i.setAttribute("aria-label", label);
+    if (label === "Waits for") i.placeholder = "Nothing";
+  }
+  const x = el(row, "button", "×"); x.setAttribute("aria-label", "Remove task");
+  x.onclick = () => { row.remove(); relabel(); };
+  relabel();
+}
+// after a task is removed, letters move up, so "Waits for" is updated too
+function relabel() {
+  const rows = [...$("rows").children], map = {};
+  rows.forEach((r, i) => { if (r.dataset.id) map[r.dataset.id] = letter(i); });
+  const had = new Set(Object.keys(map));
+  rows.forEach((r, i) => {
+    const w = r.querySelectorAll("input")[2];
+    if (rows.some(o => o.dataset.id && o.dataset.id !== map[o.dataset.id]))
+      w.dataset.next = w.value.trim().toUpperCase().split(/\s+/).filter(d => had.has(d)).map(d => map[d]).join(" ");
+  });
+  rows.forEach((r, i) => {
+    const w = r.querySelectorAll("input")[2];
+    if (w.dataset.next !== undefined) { w.value = w.dataset.next; delete w.dataset.next; }
+    r.dataset.id = r.firstChild.textContent = letter(i);
+  });
+}
+let mine = {}, current = null;
+try { mine = JSON.parse(localStorage.getItem("plans")) || {}; } catch {}
+const keep = () => { try { localStorage.setItem("plans", JSON.stringify(mine)); } catch {} };
+const read = () => [...$("rows").children].map(r => [...r.querySelectorAll("input")].map(i => i.value));
+let gone = [];
+try { gone = JSON.parse(localStorage.getItem("gone")) || []; } catch {}
+const keepGone = () => { try { localStorage.setItem("gone", JSON.stringify(gone)); } catch {} };
+const names = () => [...Object.keys(examples).filter(n => !gone.includes(n)), ...Object.keys(mine)];
+function save() { if (Object.hasOwn(mine, current)) { mine[current] = read(); keep(); } }
+function load(list) { $("rows").textContent = ""; $("out").textContent = ""; list.forEach(t => addRow(...t)); }
+function open_(name) {
+  current = name || null;
+  load(!current ? [] : Object.hasOwn(mine, current) ? mine[current] : examples[current]);
+  for (const part of [document.querySelector(".head"), $("add"), $("del"), $("go"), $("opts")]) part.hidden = !current;
+  $("empty").hidden = !!current;
+  drawPlans();
+}
+function drawPlans() {
+  const bar = $("examples"); bar.textContent = "";
+  for (const name of names())
+    el(bar, "button", name, name === current ? "on" : "").onclick = () => open_(name);
+  if (gone.length)
+    el(bar, "button", "↺ Restore examples").onclick = () => { gone = []; keepGone(); open_(current || names()[0]); };
+  el(bar, "button", "+ New plan", "plus").onclick = () => {
+    $("planName").value = ""; $("planError").textContent = ""; $("newBox").showModal();
+  };
+}
+$("newForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("planName").value.trim();
+  if (!name || names().includes(name)) {
+    $("planError").textContent = name ? "That name is already used." : "Please type a name.";
+    return;
+  }
+  mine[name] = [["", 1, ""]]; keep(); $("newBox").close(); open_(name);
+};
+$("cancelNew").onclick = () => $("newBox").close();
+$("del").onclick = () => { $("delText").textContent = `“${current}” and its tasks will be removed.`; $("delBox").showModal(); };
+$("cancelDel").onclick = () => $("delBox").close();
+$("yesDel").onclick = () => {
+  if (Object.hasOwn(mine, current)) { delete mine[current]; keep(); }
+  else { gone.push(current); keepGone(); }
+  $("delBox").close(); open_(names()[0]);
+};
+$("rows").addEventListener("input", save);
+$("rows").addEventListener("click", e => { if (e.target.tagName === "BUTTON") save(); });
+$("add").onclick = () => { addRow(); save(); };
+
+function theme(dark) {
+  document.body.classList.toggle("dark", dark);
+  $("theme").textContent = dark ? "☀ Light mode" : "☾ Dark mode";
+}
+let saved; try { saved = localStorage.getItem("theme"); } catch {}
+theme(saved === "dark");
+$("theme").onclick = () => {
+  const dark = !document.body.classList.contains("dark");
+  theme(dark); try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
+};
+
+const today = new Date();
+$("startDate").value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// the date of working day n (1 = first working day on or after the start date)
+function dateOf(n) {
+  const d = new Date(($("startDate").value || new Date().toISOString().slice(0, 10)) + "T12:00:00Z");
+  const off = () => $("weekends").checked && d.getUTCDay() % 6 === 0;
+  // jump whole weeks so very long plans stay fast
+  while (off()) d.setUTCDate(d.getUTCDate() + 1);
+  let left = n - 1;
+  if ($("weekends").checked) { d.setUTCDate(d.getUTCDate() + Math.floor(left / 5) * 7); left %= 5; }
+  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (!off()) left--; }
+  return isNaN(d) ? "day " + n : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+$("go").onclick = async () => {
+  if (!$("rows").children.length) { $("out").textContent = ""; return; }
+  const names = {}, waits = {};
+  const body = [...$("rows").children].map(r => {
+    const [n, d, w] = [...r.querySelectorAll("input")].map(i => i.value.trim());
+    const id = r.dataset.id;
+    names[id] = n.replace(/,/g, " ") || "Task " + id;
+    waits[id] = w.toUpperCase().replace(/NOTHING/g, "").split(/[\s,]+/).filter(Boolean);
+    return [id, names[id], d, w.toUpperCase().replace(/NOTHING/g, "").replace(/,/g, " ")].join(",");
+  }).join("\n");
+  let r;
+  try { r = await (await fetch("/schedule" + ($("people").value ? "?people=" + encodeURIComponent($("people").value) : ""), { method: "POST", body })).json(); }
+  catch { r = { error: "Cannot reach the server. Check that it is running." }; }
+  const out = $("out"); out.textContent = "";
+  if (r.error) {
+    const box = el(out, "section", "", "error"), found = r.error.match(/^Circular dependency between: (.*)/);
+    el(box, "h2", found ? "This plan can never start" : "Please check your tasks");
+    el(box, "p", found ? `These tasks are waiting for each other in a circle: ${found[1].split(", ").map(i => names[i]).join(", ")}. Change one “Waits for” box to break the circle.` : r.error);
+  } else {
+    const dash = el(out, "section");
+    el(dash, "h2", "🚀 Mission Control");
+    const limited = !!$("people").value;
+    el(dash, "p", `Your project takes ${r.planTotal} working day(s) and finishes on ${dateOf(r.planTotal || 1)}.`, "big");
+    if (limited) el(dash, "p", `With a team of ${$("people").value}. With no limit it would take ${r.total}. Spare time is hidden because people are shared.`);
+    const tiles = el(dash, "div", "", "dash");
+    const oneByOne = r.tasks.reduce((a, t) => a + t.finish - t.start, 0);
+    let busy = 0, busyDay = 0;
+    for (const t of r.tasks) {
+      const n = r.tasks.filter(o => o.planStart <= t.planStart && o.planFinish > t.planStart).length;
+      if (n > busy) { busy = n; busyDay = t.planStart + 1; }
+    }
+    const longest = r.tasks.reduce((a, t) => !a || t.finish - t.start > a.finish - a.start ? t : a, null);
+    const flexible = r.tasks.reduce((a, t) => !a || t.slack > a.slack ? t : a, null);
+    const d = n => n === 1 ? "1 day" : `${n} days`, saved = oneByOne - r.planTotal;
+    for (const [icon, color, title, value, note] of [
+      ["⚡", "#6a58c4", "Time you save", d(saved), saved ? `Doing tasks one by one would take ${d(oneByOne)}.` : "No tasks overlap, so nothing is saved."],
+      ["🔥", "#d97a2b", "Busiest day", busy ? dateOf(busyDay) : "None", busy > 1 ? `${busy} tasks are running at the same time.` : busy ? "Never more than one task at a time." : "No task takes any time."],
+      ["🐘", "#c2405a", "Biggest task", longest.name, `Takes ${d(longest.finish - longest.start)}, so start it with care.`],
+      ["🌿", "#1f8a7a", "Most relaxed task", !limited && flexible.slack ? flexible.name : "None", limited ? "Not measured with a people limit." : flexible.slack ? `Can slip ${d(flexible.slack)} without delaying the project.` : "Every task must be on time."]
+    ]) {
+      const tile = el(tiles, "div", "", "tile"); tile.style.setProperty("--c", color);
+      el(tile, "i", icon);
+      const text = el(tile, "div"); el(text, "small", title); el(text, "b", value); el(text, "span", note);
+    }
+    const sum = el(out, "section");
+    el(sum, "h2", "✈️ Your Flight Plan");
+    el(sum, "p", r.paths.length > 1 ? `${r.paths.length === 10 ? "At least 10" : r.paths.length} chains tie for longest. A delay in any of them delays the project.` : "Delaying any task in this chain delays the project.");
+    r.paths.forEach(p => { const line = el(sum, "div"); p.forEach((n, i) => el(line, "span", (i ? "→ " : "") + n, "chip")); });
+    if (limited) el(sum, "p", "These chains ignore the people limit.");
+
+    const steps = el(out, "section");
+    el(steps, "h2", "🗺️ Your Route Map");
+    el(steps, "p", "Follow the arrows from left to right. Tasks in the same box start on the same day.");
+    const flow = el(steps, "div", "", "flow");
+    [...new Set(r.tasks.map(t => t.planStart))].sort((x, y) => x - y).forEach((day, i) => {
+      if (i) el(flow, "span", "→", "arrow");
+      const col = el(flow, "div", "", "col");
+      el(col, "div", "Stop " + (i + 1), "step"); el(col, "small", "Begins " + dateOf(day + 1));
+      r.tasks.filter(t => t.planStart === day).forEach(t => {
+        const node = el(col, "div", "", t.slack || limited ? "node" : "node hot");
+        el(node, "b", t.name); const before = waits[t.id].map(id => names[id]);
+        el(node, "div", before.length ? "After " + before.join(", ") : "Ready to start");
+      });
+    });
+
+    const plan = el(out, "section");
+    el(plan, "h2", "📅 Journey Calendar");
+    el(plan, "p", "Read each row from left to right. Point at a row (or tap it) to see how it was calculated.");
+    const key = el(plan, "div", "", "key");
+    for (const [c, text] of limited ? [["green", "Scheduled work"]] : [["red", "Must be on time"], ["green", "Has spare time"], ["spare", "Spare days (it may slide into these)"]]) {
+      const k = el(key, "span"); el(k, "i", "", c); k.append(text);
+    }
+    const whole = r.planTotal || 1, gap = Math.ceil(whole / 8), pct = d => d / whole * 100 + "%";
+    const chart = el(el(plan, "div", "", "chart"), "div", "", "cal");
+    const head = el(chart, "div", "", "cline"); el(head, "b", "Task");
+    const scale = el(head, "div", "", "scale");
+    for (let d = 0; d < whole; d += gap) {
+      const n = el(scale, "span", dateOf(d + 1)); n.style.left = pct(d); n.style.width = pct(Math.min(gap, whole - d));
+    }
+    for (let t of r.tasks) {
+      t = { ...t, start: t.planStart, finish: t.planFinish, slack: limited ? 0 : t.slack };
+      const days = t.finish - t.start, line = el(chart, "div", "", "cline");
+      const label = el(line, "div"); el(label, "b", t.name);
+      el(label, "small", !days ? "Takes no time" : days === 1 ? `Do it on ${dateOf(t.finish)}` : `${dateOf(t.start + 1)} to ${dateOf(t.finish)}`);
+      const before = waits[t.id].map(id => r.tasks.find(o => o.id === id));
+      const days_ = n => n === 1 ? "1 day" : `${n} days`;
+      const lines = [
+        t.name,
+        before.length
+          ? `1. Waits for: ${before.map(o => `${o.name} (ends day ${limited ? o.planFinish : o.finish})`).join(", ")}. The latest one ends on day ${t.start}.`
+          : "1. Waits for nothing, so it starts at day 0.",
+        `2. Finish = ${t.start} + ${days_(days)} = end of day ${t.finish}.`,
+        `3. It may finish as late as day ${t.finish + t.slack} without delaying the project.`,
+        `4. Spare time = ${t.finish + t.slack} − ${t.finish} = ${days_(t.slack)}.`
+      ];
+      if (limited) lines.splice(1, lines.length, `Works from ${dateOf(t.start + 1)} to ${dateOf(t.finish || 1)}, when its earlier tasks are done and someone is free.`);
+      line.tabIndex = 0;
+      line.setAttribute("aria-label", lines.join(" "));
+      const show = (x, y) => {
+        const tip = $("tip"); tip.textContent = "";
+        lines.forEach((text, i) => el(tip, i ? "div" : "b", text));
+        tip.hidden = false;
+        tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+        tip.style.top = (y + 14 + tip.offsetHeight > innerHeight ? Math.max(8, y - tip.offsetHeight - 10) : y + 14) + "px";
+      };
+      line.onmousemove = line.onclick = e => show(e.clientX, e.clientY);
+      line.onfocus = () => { const b = line.getBoundingClientRect(); show(b.left, b.bottom - 14); };
+      line.onmouseleave = line.onblur = () => $("tip").hidden = true;
+      const lane = el(line, "div", "", "lane");
+      lane.style.backgroundSize = pct(gap) + " 100%";
+      const block = el(lane, "div", days ? `${days} day${days > 1 ? "s" : ""}` : "", "block " + (t.slack || limited ? "green" : "red"));
+      block.style.left = pct(t.start); block.style.width = pct(days);
+      if (t.slack) {
+        const spare = el(lane, "div", `+${t.slack}`, "block spare");
+        spare.style.left = pct(t.finish); spare.style.width = pct(t.slack);
+      }
+    }
+    el(plan, "p", `🏁 Everything is finished on ${dateOf(r.planTotal || 1)}.`, "finish");
+  }
+  out.scrollIntoView({ behavior: "smooth" });
+};
+open_(names()[0]);
+
+function menu(open) {
+  $("side").classList.toggle("open", open);
+  $("burger").setAttribute("aria-expanded", open);
+}
+$("burger").onclick = e => { e.stopPropagation(); menu(!$("side").classList.contains("open")); };
+el($("side"), "button", "✕ Close").onclick = () => menu(false);
+for (const [label, title] of [["🧳 Pack Your Tasks", "🧳"], ["🚀 Mission Control", "🚀"], ["✈️ Flight Plan", "✈️"], ["🗺️ Route Map", "🗺️"], ["📅 Journey Calendar", "📅"]]) {
+  el($("side"), "button", label).onclick = async () => {
+    menu(false);
+    const find = () => [...document.querySelectorAll("h2")].find(h => h.textContent.startsWith(title));
+    if (!find()) await $("go").onclick();
+    (find() || $("out")).scrollIntoView({ behavior: "smooth" });
+  };
+}
+document.addEventListener("click", e => { if (!$("side").contains(e.target)) menu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
+</script>
+</html>
