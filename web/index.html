@@ -385,21 +385,22 @@ $("closeOut").onclick = () => { $("tip").hidden = true; $("results").close(); };
 // re-runs the schedule with one task taking longer, then compares the two plans
 function whatIf(box, r, body) {
   el(box, "h2", "⏳ Delay Check");
+  el(box, "p", "Pick a task and see if a delay would push back your finish date.");
   const line = el(box, "div", "", "what");
-  el(line, "b", "Q. What if");
+  el(line, "b", "If");
   const pick = el(line, "select"); pick.setAttribute("aria-label", "Task");
   r.tasks.forEach(t => el(pick, "option", t.name).value = t.id);
   const extra = el(line, "input"); extra.type = "number"; extra.min = 1; extra.max = 999; extra.value = 2;
   extra.setAttribute("aria-label", "Extra days");
-  el(line, "b", "more day(s)?");
-  const button = el(line, "button", "Ask");
+  el(line, "b", "extra day(s)");
+  const button = el(line, "button", "Check impact");
   const answer = el(box, "p"); answer.setAttribute("role", "status");
   const query = $("people").value ? "?people=" + encodeURIComponent($("people").value) : "";
   extra.before(el(line, "b", "takes"));
   pick.onchange = extra.oninput = () => answer.textContent = "";
   button.onclick = async () => {
     const more = Number(extra.value);
-    if (!Number.isInteger(more) || more < 1 || more > 999) { answer.textContent = "A. " + "Type a whole number from 1 to 999."; return; }
+    if (!Number.isInteger(more) || more < 1 || more > 999) { answer.textContent = "Type a whole number from 1 to 999."; return; }
     const changed = body.split("\n").map(row => {
       const p = row.split(",");
       if (p[0] === pick.value) p[2] = String(Number(p[2]) + more);
@@ -408,10 +409,10 @@ function whatIf(box, r, body) {
     let n;
     try { n = await (await fetch("/schedule" + query, { method: "POST", body: changed })).json(); }
     catch { n = { error: "Cannot reach the server." }; }
-    if (n.error) { answer.textContent = "A. " + n.error; return; }
+    if (n.error) { answer.textContent = n.error; return; }
     const late = n.planTotal - r.planTotal;
     const moved = n.tasks.filter(t => t.planStart !== r.tasks.find(o => o.id === t.id).planStart).map(t => t.name);
-    answer.textContent = "A. " + (late === 0 ? `✅ No problem. You still finish on ${dateOf(r.planTotal || 1)}.`
+    answer.textContent = (late === 0 ? `✅ No problem. You still finish on ${dateOf(r.planTotal || 1)}.`
       : late > 0 ? `⚠️ The project finishes ${late} working day(s) later, on ${dateOf(n.planTotal)}.`
       : `The team plan finishes ${-late} working day(s) earlier, on ${dateOf(n.planTotal || 1)}, because the order changes.`)
       + (moved.length ? ` Tasks that now start on a different day: ${moved.join(", ")}.` : " No other task has to move.");
