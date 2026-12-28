@@ -41,6 +41,7 @@ public class Test {
             var ok = post(server.getAddress().getPort(), "", "A,Design,3,");
             check("server returns a plan", ok.statusCode() == 200 && ok.body().contains("\"total\":3"));
             check("server rejects a bad line", post(server.getAddress().getPort(), "", "hello").statusCode() == 400);
+            check("server rejects too much input", post(server.getAddress().getPort(), "", "A," + "x".repeat(100_000) + ",1,").statusCode() == 400);
             check("server rejects a bad people value", post(server.getAddress().getPort(), "?people=x", "A,a,1,").statusCode() == 400);
         } finally {
             server.stop(0);

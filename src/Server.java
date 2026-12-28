@@ -63,7 +63,8 @@ public class Server {
             int code = 200;
             String json;
             try {
-                byte[] body = x.getRequestBody().readNBytes(100_000);
+                byte[] body = x.getRequestBody().readNBytes(100_001);
+                if (body.length > 100_000) throw new IllegalArgumentException("Your plan is too large. Please use fewer tasks.");
                 if (!x.getRequestMethod().equals("POST")) throw new IllegalArgumentException("Use POST");
                 String query = String.valueOf(x.getRequestURI().getQuery());
                 if (!query.equals("null") && !query.matches("people=\\d{1,4}"))
