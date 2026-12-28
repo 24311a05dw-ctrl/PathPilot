@@ -34,9 +34,6 @@ input:focus,button:focus-visible{outline:3px solid #8b7ee0}
 .wrap{max-width:828px;margin:auto}
 .brand{display:flex;align-items:center;font-weight:700;font-size:22px;justify-content:flex-start;gap:14px}
 header h1{font-size:44px;line-height:1.15;margin:40px 0 10px;max-width:620px}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
-.how section{margin:0;padding:18px}
-.how b{display:block;font-size:18px}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:0 16px 30px}
 .logo{display:flex;align-items:center;gap:10px}
 .brand button{background:#ffffff22;color:#fff;border-color:#ffffff55;font-size:15px}
@@ -95,6 +92,19 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 @media(max-width:560px){.row,.head{grid-template-columns:24px 1fr 56px 90px 32px;gap:4px}}
 section{border-radius:14px}
 button{border-radius:8px}
+#results{width:min(900px,96vw);height:min(680px,92vh);padding:0;overflow-y:auto}
+#results section{box-shadow:none;margin:0;padding:20px}
+.bar-top{display:flex;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;background:var(--card);padding:12px 20px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+#results h2+.big{font-size:24px}
+#results .dash+h2{margin-top:22px}
+.what{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.what select,.what input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.what input{width:90px}
+#results .dash{grid-template-columns:repeat(2,1fr)}
+@media(max-width:560px){#results .dash{grid-template-columns:1fr}}
+.bar-top{align-items:flex-start}
+@media(max-width:560px){.bar-top{padding:10px;gap:6px}.tabs{display:grid;grid-template-columns:1fr 1fr;flex:1;gap:6px}.bar-top button{font-size:14px;padding:6px 8px}#closeOut{font-size:0!important}#closeOut::after{content:"✕";font-size:16px}}
 </style>
 <header><div class="wrap">
   <div class="brand"><button id="burger" aria-label="Open menu" aria-expanded="false">☰</button><span class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M7 28C7 14 29 22 29 8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="7" cy="28" r="5" fill="#fff"/><circle cx="29" cy="8" r="5" fill="#ffb3c1"/></svg>PathPilot</span><button id="theme"></button></div>
@@ -102,11 +112,6 @@ button{border-radius:8px}
   <p>List your tasks. PathPilot shows what to do first, how long it will take and what must not be late.</p>
 </div></header>
 <main>
-<div class="how">
-  <section><b>List your tasks</b>Give each one a name and how long it takes.</section>
-  <section><b>Link them</b>Say which tasks must finish before another starts.</section>
-  <section><b>Get your plan</b>See the order, the total days and the risky tasks.</section>
-</div>
 <section>
   <h2>🧳 Pack Your Tasks</h2>
   <div class="examples" id="examples">Try an example:</div>
@@ -121,7 +126,6 @@ button{border-radius:8px}
   </div>
   <button class="main" id="go">Make my plan</button>
 </section>
-<div id="out" aria-live="polite"></div>
 </main>
 <footer>PathPilot plans with Kahn's algorithm and dynamic programming.</footer>
 <dialog id="newBox" aria-labelledby="newTitle"><form id="newForm">
@@ -134,7 +138,11 @@ button{border-radius:8px}
   <h2 id="delTitle">🗑 Delete this plan?</h2><p id="delText"></p>
   <div class="actions"><button id="cancelDel">Keep it</button><button id="yesDel" class="go danger">Delete</button></div>
 </dialog>
-<div id="tip" role="tooltip" hidden></div>
+<dialog id="results" aria-label="Your plan">
+  <div class="bar-top"><div class="tabs" id="tabs"></div><button id="closeOut" aria-label="Close">✕ Close</button></div>
+  <div id="out" aria-live="polite"></div>
+  <div id="tip" role="tooltip" hidden></div>
+</dialog>
 <nav id="side" aria-label="Menu"></nav>
 <script>
 const $ = id => document.getElementById(id);
@@ -271,7 +279,7 @@ $("go").onclick = async () => {
     const dash = el(out, "section");
     el(dash, "h2", "🚀 Mission Control");
     const limited = !!$("people").value;
-    el(dash, "p", `Your project takes ${r.planTotal} working day(s) and finishes on ${dateOf(r.planTotal || 1)}.`, "big");
+    el(dash, "p", `Your project takes ${r.planTotal} working days and finishes on ${dateOf(r.planTotal || 1)}.`, "big");
     if (limited) el(dash, "p", `With a team of ${$("people").value}. With no limit it would take ${r.total}. Spare time is hidden because people are shared.`);
     const tiles = el(dash, "div", "", "dash");
     const oneByOne = r.tasks.reduce((a, t) => a + t.finish - t.start, 0);
@@ -368,8 +376,64 @@ $("go").onclick = async () => {
     }
     el(plan, "p", `🏁 Everything is finished on ${dateOf(r.planTotal || 1)}.`, "finish");
   }
-  out.scrollIntoView({ behavior: "smooth" });
+  if (!r.error) whatIf(el($("out"), "section"), r, body);
+  buildTabs();
+  if (!$("results").open) $("results").showModal();
+  $("results").scrollTop = 0;
 };
+$("closeOut").onclick = () => { $("tip").hidden = true; $("results").close(); };
+// re-runs the schedule with one task taking longer, then compares the two plans
+function whatIf(box, r, body) {
+  el(box, "h2", "💬 Ask about delays");
+  const line = el(box, "div", "", "what");
+  el(line, "b", "Q. What if");
+  const pick = el(line, "select"); pick.setAttribute("aria-label", "Task");
+  r.tasks.forEach(t => el(pick, "option", t.name).value = t.id);
+  const extra = el(line, "input"); extra.type = "number"; extra.min = 1; extra.max = 999; extra.value = 2;
+  extra.setAttribute("aria-label", "Extra days");
+  el(line, "b", "more day(s)?");
+  const button = el(line, "button", "Ask");
+  const answer = el(box, "p"); answer.setAttribute("role", "status");
+  const query = $("people").value ? "?people=" + encodeURIComponent($("people").value) : "";
+  extra.before(el(line, "b", "takes"));
+  pick.onchange = extra.oninput = () => answer.textContent = "";
+  button.onclick = async () => {
+    const more = Number(extra.value);
+    if (!Number.isInteger(more) || more < 1 || more > 999) { answer.textContent = "A. " + "Type a whole number from 1 to 999."; return; }
+    const changed = body.split("\n").map(row => {
+      const p = row.split(",");
+      if (p[0] === pick.value) p[2] = String(Number(p[2]) + more);
+      return p.join(",");
+    }).join("\n");
+    let n;
+    try { n = await (await fetch("/schedule" + query, { method: "POST", body: changed })).json(); }
+    catch { n = { error: "Cannot reach the server." }; }
+    if (n.error) { answer.textContent = "A. " + n.error; return; }
+    const late = n.planTotal - r.planTotal;
+    const moved = n.tasks.filter(t => t.planStart !== r.tasks.find(o => o.id === t.id).planStart).map(t => t.name);
+    answer.textContent = "A. " + (late === 0 ? `✅ No problem. You still finish on ${dateOf(r.planTotal || 1)}.`
+      : late > 0 ? `⚠️ The project finishes ${late} working day(s) later, on ${dateOf(n.planTotal)}.`
+      : `The team plan finishes ${-late} working day(s) earlier, on ${dateOf(n.planTotal || 1)}, because the order changes.`)
+      + (moved.length ? ` Tasks that now start on a different day: ${moved.join(", ")}.` : " No other task has to move.");
+  };
+}
+// one tab per view; the longest chain joins the summary
+function buildTabs() {
+  const bar = $("tabs"); bar.textContent = "";
+  const [summary, chains, map, calendar, what] = $("out").children;
+  if (!calendar) return;
+  summary.append(...chains.children); chains.remove();
+  const panels = [summary, map, calendar, what];
+  ["🚀 Summary", "🗺️ Route Map", "📅 Calendar", "💬 Q&A"].forEach((label, i) => {
+    const tab = el(bar, "button", label);
+    tab.onclick = () => {
+      panels.forEach((p, j) => { p.hidden = i !== j; bar.children[j].classList.toggle("on", i === j); });
+      $("tip").hidden = true;
+    };
+    panels[i].tab = tab;
+  });
+  bar.children[0].click();
+}
 open_(names()[0]);
 
 function menu(open) {
@@ -383,7 +447,10 @@ for (const [label, title] of [["🧳 Pack Your Tasks", "🧳"], ["🚀 Mission C
     menu(false);
     const find = () => [...document.querySelectorAll("h2")].find(h => h.textContent.startsWith(title));
     if (!find()) await $("go").onclick();
-    (find() || $("out")).scrollIntoView({ behavior: "smooth" });
+    const heading = find();
+    if (title === "🧳") return heading.scrollIntoView({ behavior: "smooth" });
+    if (!$("results").open) $("results").showModal();
+    if (heading) { heading.closest("section").tab?.click(); heading.scrollIntoView({ block: "center" }); }
   };
 }
 document.addEventListener("click", e => { if (!$("side").contains(e.target)) menu(false); });
