@@ -384,7 +384,7 @@ $("go").onclick = async () => {
 $("closeOut").onclick = () => { $("tip").hidden = true; $("results").close(); };
 // re-runs the schedule with one task taking longer, then compares the two plans
 function whatIf(box, r, body) {
-  el(box, "h2", "💬 Ask about delays");
+  el(box, "h2", "⏳ Delay Check");
   const line = el(box, "div", "", "what");
   el(line, "b", "Q. What if");
   const pick = el(line, "select"); pick.setAttribute("aria-label", "Task");
@@ -424,7 +424,7 @@ function buildTabs() {
   if (!calendar) return;
   summary.append(...chains.children); chains.remove();
   const panels = [summary, map, calendar, what];
-  ["🚀 Summary", "🗺️ Route Map", "📅 Calendar", "💬 Q&A"].forEach((label, i) => {
+  ["🚀 Summary", "🗺️ Route Map", "📅 Calendar", "⏳ Delay Check"].forEach((label, i) => {
     const tab = el(bar, "button", label);
     tab.onclick = () => {
       panels.forEach((p, j) => { p.hidden = i !== j; bar.children[j].classList.toggle("on", i === j); });
