@@ -59,6 +59,34 @@ public class Benchmark {
         return new Run(ms, mb, result);
     }
 
+    static String chart(int[][] sizes, List<double[]> times) {
+        double max = times.stream().mapToDouble(t -> Math.max(t[0], t[1])).max().getAsDouble();
+        double top = Math.max(100, Math.ceil(max / 100) * 100);
+        var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 420' width='760' height='420' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#14213d'>"
+                + "<rect width='760' height='420' fill='white'/>"
+                + "<text x='24' y='32' font-size='20' font-weight='bold'>Scheduling time: Kahn vs Naive</text>"
+                + "<text x='24' y='54' fill='#5b6478'>Long-chain graphs, in milliseconds (lower is better)</text>"
+                + "<rect x='536' y='22' width='12' height='12' rx='3' fill='#1d7a5f'/><text x='554' y='33'>Kahn + DP</text>"
+                + "<rect x='642' y='22' width='12' height='12' rx='3' fill='#c2452d'/><text x='660' y='33'>Naive</text>");
+        for (int i = 0; i <= 4; i++) {
+            int y = 340 - i * 60;
+            svg.append(String.format(Locale.US, "<line x1='64' y1='%d' x2='736' y2='%d' stroke='#e3e6ee'/><text x='54' y='%d' text-anchor='end' fill='#5b6478'>%.0f</text>",
+                    y, y, y + 4, top * i / 4));
+        }
+        for (int i = 0; i < sizes.length; i++) {
+            int left = 64 + i * 134;
+            for (int m = 0; m < 2; m++) {
+                double h = times.get(i)[m] / top * 240;
+                int x = left + 23 + m * 46;
+                svg.append(String.format(Locale.US, "<rect x='%d' y='%.1f' width='42' height='%.1f' rx='3' fill='%s'/><text x='%d' y='%.1f' text-anchor='middle' font-weight='bold'>%.0f</text>",
+                        x, 340 - h, h, m == 0 ? "#1d7a5f" : "#c2452d", x + 21, 333 - h, times.get(i)[m]));
+            }
+            svg.append(String.format(Locale.US, "<text x='%d' y='364' text-anchor='middle' font-weight='bold'>%,d tasks</text><text x='%d' y='383' text-anchor='middle' fill='#5b6478'>%,d links</text>",
+                    left + 67, sizes[i][0], left + 67, sizes[i][1]));
+        }
+        return svg.append("</svg>").toString();
+    }
+
     public static void main(String[] args) throws IOException {
         int[][] sizes = {{1000, 3000}, {5000, 15000}, {10000, 50000}, {50000, 200000}, {100000, 500000}};
         var table = new StringBuilder("| Tasks | Dependencies | Kahn ms | Naive ms | Kahn MB | Naive MB | Naive task checks | Naive edge checks | Total time | Same answer | Cycle found |\n|--|--|--|--|--|--|--|--|--|--|--|\n");
@@ -81,17 +109,7 @@ public class Benchmark {
             paths.append(s[0]).append(" tasks: ")
                  .append(String.join(" -> ", k.result().path.stream().map(i -> tasks.get(i).id()).toList())).append('\n');
         }
-        double max = times.stream().mapToDouble(t -> Math.max(t[0], t[1])).max().getAsDouble();
-        var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='700' height='340' font-family='sans-serif' font-size='12'><rect width='700' height='340' fill='white'/><text x='20' y='20'>Time in ms: Kahn (green), Naive (red). Below: tasks / dependencies</text>");
-        for (int i = 0; i < sizes.length; i++) {
-            for (int m = 0; m < 2; m++) {
-                double h = times.get(i)[m] / max * 250;
-                int x = 30 + i * 130 + m * 50;
-                svg.append(String.format("<rect x='%d' y='%.1f' width='45' height='%.1f' fill='%s'/><text x='%d' y='%.1f'>%.0f</text>",
-                        x, 300 - h, h, m == 0 ? "#1d7a5f" : "#c2452d", x, 295 - h, times.get(i)[m]));
-            }
-            svg.append(String.format("<text x='%d' y='320'>%d / %d</text>", 30 + i * 130, sizes[i][0], sizes[i][1]));
-        }
+        String svg = chart(sizes, times);
         table.append("\n## Random graphs (no forced chain)\n\n| Tasks | Dependencies | Kahn ms | Naive ms | Same answer |\n|--|--|--|--|--|\n");
         for (int[] s : sizes) {
             var tasks = scattered(s[0], s[1]);
@@ -102,7 +120,7 @@ public class Benchmark {
             System.out.println(row);
             table.append(row).append('\n');
         }
-        Files.writeString(Path.of("chart.svg"), svg.append("</svg>"));
+        Files.writeString(Path.of("chart.svg"), svg);
         Files.writeString(Path.of("RESULTS.md"), "# Benchmark results (average of 5 runs, peak heap memory)\n\n" + table);
         Files.writeString(Path.of("critical-paths.txt"), paths);
     }
