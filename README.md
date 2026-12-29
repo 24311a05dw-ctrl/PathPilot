@@ -4,7 +4,19 @@
 
 PathPilot is a project planner built in Java for the TaskFlow problem statement. Give it tasks, durations and prerequisites, and it works out what to do first, how long the project takes and which tasks must not be late.
 
-![PathPilot](screenshot.png)
+## Screenshots
+
+### Summary
+![Summary](summary.png)
+
+### Route Map
+![Route Map](route-map.png)
+
+### Calendar
+![Calendar](calendar.png)
+
+### Delay Check
+![Delay Check](delay-check.png)
 
 ## Features
 - Execution order, start and finish times, slack and total duration
